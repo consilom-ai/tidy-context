@@ -399,3 +399,18 @@ def test_cli_missing_transcript_is_a_clear_usage_error(tmp_path, command):
     assert "internal error" not in out["error"] and "FileNotFoundError" not in out["error"]
     code, out = run_cli(tmp_path, command, "--transcript", str(tmp_path))  # a folder is no transcript either
     assert code == 2 and out["error"].startswith("Transcript file not found")
+
+
+def test_default_cli_command_uses_the_running_python_not_python3(monkeypatch, tmp_path):
+    # 0.2.2: on Windows there is no python3; the offer text must name the interpreter that is running
+    import sys
+    from tidy_context_core import cli
+    script = tmp_path / "tidy_context.py"
+    script.write_text("")
+    monkeypatch.setattr(sys, "argv", [str(script)])
+    monkeypatch.setattr(sys, "executable", "/opt/py thon/python")
+    assert cli._default_cli_command() == f'"/opt/py thon/python" {script}'
+    monkeypatch.setattr(sys, "executable", "C:\\Python313\\python.exe")
+    assert cli._default_cli_command().startswith("C:\\Python313\\python.exe ")
+    monkeypatch.setattr(sys, "argv", ["-m"])
+    assert cli._default_cli_command() == "C:\\Python313\\python.exe -m tidy_context_core"

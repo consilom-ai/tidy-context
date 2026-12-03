@@ -222,3 +222,17 @@ def test_core_copies_are_identical_to_source():
     import subprocess
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "vendor.py"), "--check"], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout
+
+
+def test_second_tip_right_after_compaction_when_still_above_a_low_threshold(tmp_path):
+    # observed in the Hermes desktop test (03.12.2026, threshold 5,000, after_tokens 9,169): a compaction starts a
+    # new cycle, so a chat that is still above the threshold gets the chain's second tip; a third is suppressed.
+    # Documented as intended behaviour (references/hermes.md).
+    ctx, ad = make(tmp_path, {"threshold_tokens": 5000})
+    ad.on_post_api_request(session_id="a", usage=usage(28_000), platform="cli", context_length=200_000)
+    assert ad.on_pre_llm_call(session_id="a", platform="cli", user_message="", conversation_history=[])
+    ad.on_post_compaction(session_id="b", old_session_id="a", after_tokens=9_169, before_tokens=28_000)
+    assert ad.tracker.get("b").token_source == "compaction"
+    assert ad.on_pre_llm_call(session_id="b", platform="cli", user_message="", conversation_history=[])
+    ad.on_post_compaction(session_id="c", old_session_id="b", after_tokens=9_169)
+    assert ad.on_pre_llm_call(session_id="c", platform="cli", user_message="", conversation_history=[]) is None

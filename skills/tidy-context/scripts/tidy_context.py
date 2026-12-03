@@ -1,6 +1,6 @@
 """Entry point of the skill: runs the tidy-context core CLI from the copy next to this file.
 
-    python3 scripts/tidy_context.py status
+    python3 scripts/tidy_context.py status      (Windows: python scripts/tidy_context.py status)
 
 No install step, no network, standard library only. The folder tidy_context_core/ beside this script is a
 verified copy of the core (see CORE_SHA256).

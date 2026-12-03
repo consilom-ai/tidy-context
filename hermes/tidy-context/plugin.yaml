@@ -1,5 +1,5 @@
 name: tidy-context
-version: "0.2.1"
+version: "0.2.2"
 description: "Token saving for Hermes. When a chat grows large, the agent gives one plain tip to compact it on purpose with /compress <focus> (measured values and limits in the skill's references/measures.md); /tidy-context switches lists Hermes' own saving switches (read-only). An optional handover file for a fresh chat is offered only when the topic changes; it is a safeguard (compaction loses details, the file keeps them), not a saving. The plugin only measures and instructs; it sends nothing anywhere, works on every surface (terminal, desktop, messaging) and needs no other service. Mode 'log' only records would_offer events (no tip in the chat)."
 author: "consilom GmbH"
 kind: standalone

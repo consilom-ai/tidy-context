@@ -3,6 +3,10 @@
 Purpose of this package: use fewer tokens. A habit is in the package only if a short A/B test showed a
 token saving. Nothing in this file is a promise of savings.
 
+The values below are test values for readers who want to know where the habits come from. They are not an
+expectation for any other chat and an agent must not quote them to a user as a saving (see SKILL.md). If a
+user wants a number for their own chat, measure it with `measure` before and after.
+
 ## Where the numbers come from
 
 - **Short test**: A/B tests by consilom on 02.12.2026, model claude-haiku-5-5, thinking off, tool
@@ -12,6 +16,31 @@ token saving. Nothing in this file is a promise of savings.
   a428f5344f) with its own home folder. "Tokens" = input + cache read + cache write; output is shown apart.
   "Price-weighted" = input 1, cache write 1.25, cache read 0.1, output 5 (an assumption from the ratio of
   Anthropic list prices, no price stated). Raw values: `docs/messungen.md` in the repository.
+
+## Checks in real tools (version 0.2.1, 03.12.2026, consilom)
+
+Not saving measurements; they only show how the skill and the plugin behaved. One run each, so no statement
+about every setup.
+
+- Claude Code on Linux (headless, small model): skill loaded by itself, transcript measured, tip given, cost
+  rule explained. Findings: the agent printed the instruction text instead of three sentences, used `--tokens`
+  instead of `--transcript` once, and worked around a "nothing due" answer by starting a new session.
+- Claude Code on Windows (PowerShell): `python3` failed (Store placeholder, exit code 49); the agent did not
+  switch to `python` by itself. In five of five answers it named saving amounts taken from this skill's older
+  main text, and it named thresholds (150k, 160k, 75 %) that the tool does not use. Version 0.2.2 changes the
+  text for these points; the effect on the agent was not measured.
+- Claude Desktop (cloud environment): upload accepted, script ran, no transcript measurement possible, no
+  saving promise.
+- Hermes 0.23.5, terminal chat: tip once, none on the next message, measurement from real usage numbers.
+- Hermes 0.23.5, desktop app, test threshold 5,000 prompt tokens: after `/compress` a second tip came
+  (`offers: 2`, `token_source: compaction`, 9,176 tokens). That is by design: a compaction starts a new tip
+  cycle, at most `max_offers_per_chain` (default 2) tips per chain. It only happens when the chat is still
+  above the threshold after the compaction, as with this very low test value. The plugin's number after a
+  compaction (9,169 in that run) was about 19,700 lower than the figure Hermes showed (28,887). Most likely cause:
+  Hermes hands the plugin a rough estimate of the messages only (read in the Hermes source,
+  `gateway/session_mutation_compress.py`, 03.12.2026), while its own display adds system prompt and tool
+  definitions (the source says tool definitions alone can add 20-30K). That is the probable cause, not a
+  measured one; the parts were not measured separately. With the next real usage number the plugin uses the full prompt size again.
 
 ## The 4 saving habits
 

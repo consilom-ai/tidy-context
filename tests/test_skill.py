@@ -86,3 +86,49 @@ def test_no_credentials_or_private_names_in_repo():
                 continue  # the tests and the scanner contain deliberate fake patterns
             hits = secrets_scan.scan(path.read_text(encoding="utf-8", errors="replace"))
             assert not hits, f"{path.relative_to(ROOT)}: {hits}"
+
+
+def test_skill_main_text_names_no_saving_amount():
+    # 0.2.2: the measured values live in references/measures.md only; the text an agent reads must not
+    # contain a saving figure it could repeat to the user as a promise
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    for figure in ("24 %", "33 %", "71 %", "63 %", "36 %", "7,552", "878 tokens", "136,469", "2,064", "12,744", "2,760", "6,940"):
+        assert figure not in text, figure
+    assert "Never name an amount of saving" in text
+    measures = (SKILL / "references" / "measures.md").read_text(encoding="utf-8")
+    assert "7,552" in measures and "minus 24 %" in measures  # the values were moved, not dropped
+
+
+def test_skill_states_threshold_python_name_and_transcript_rule():
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    assert "120,000 prompt tokens or 90 messages" in text and "Only the value that `offer` prints" in text
+    assert "Windows usually\nuses `python`" in text and "try the other\nname" in text
+    assert "always `--transcript <file>`" in text and "Use `--tokens` only when no transcript file exists" in text
+    assert "one run,\nnot a promise" in text  # cost rule
+    # the examples must not carry a ready-made token number that an agent could copy
+    for line in text.splitlines():
+        if "scripts/tidy_context.py" in line and ("--tokens" in line or "--transcript" in line):
+            assert not re.search(r"--tokens \d", line), line
+
+
+def test_tip_texts_contain_no_saving_figure():
+    import json
+    for lang in ("en", "de"):
+        pack = json.loads((ROOT / "core" / "tidy_context_core" / "texts" / f"{lang}.json").read_text(encoding="utf-8"))
+        for key, value in pack.items():
+            if isinstance(value, str):
+                assert not re.search(r"\d+\s?%", value), (lang, key)
+
+
+def test_readmes_have_install_sections_and_condition_for_the_90_percent_figure():
+    for name, headings in (
+        ("README.md", ("## Install: Claude Desktop", "## Install: Claude Code on Windows", "## Install: Hermes")),
+        ("README.de.md", ("## Installation: Claude Desktop", "## Installation: Claude Code unter Windows", "## Installation: Hermes")),
+    ):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for heading in headings:
+            assert heading in text, (name, heading)
+        for line in text.splitlines():
+            if re.search(r"(Up to|Bis zu) 90\s?%", line):
+                # the condition stands in the same sentence (legal review N2)
+                assert ("replaced by a short version" in line) or ("durch eine kurze Fassung ersetzt" in line), line

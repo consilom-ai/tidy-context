@@ -16,10 +16,11 @@ Verhaltenstest derselben Reihe brauchte der Unteragent mit Skill mehr Token als 
 Effekt kleiner ist; dafür wird keine Zahl genannt. Für Ihren Einsatz wird keine Ersparnis zugesagt.
 
 Kompatibilität: entwickelt für Hermes (Plugin und Skill) und für Agenten, die einen Skill laden können.
-Getestet ist Hermes 0.23.5 (das Plugin lief dort in Version 0.1.0; spätere Versionen sind durch Unit-Tests
-abgedeckt). Bei Claude Code ist nur das Lesen des Transkripts geprüft, Codex ist ungetestet.
+Getestet mit Version 0.2.1 am 03.12.2026, je ein Lauf: Hermes 0.23.5 (Terminal und Desktop-App), Claude Code
+unter Linux und unter Windows, Claude Desktop (Upload und ein Skriptlauf). Version 0.2.2 hat danach Texte
+geändert und wurde mit einem Modell nicht erneut getestet. Codex ist ungetestet.
 
-English version: [README.md](README.md). Dies ist Version 0.2.1 (Änderungen: [CHANGELOG.md](CHANGELOG.md)).
+English version: [README.md](README.md). Dies ist Version 0.2.2 (Änderungen: [CHANGELOG.md](CHANGELOG.md)).
 
 ## Die 4 Gewohnheiten und 1 Kostenregel
 
@@ -30,7 +31,7 @@ Token sind nicht Kosten: preisgewichtet (Annahme nach Listenpreisverhältnis, Fa
 
 | Gewohnheit | Kurztest |
 | --- | --- |
-| Dauertexte schlank halten (Systemprompt, Regeldateien) | Rechenbeispiel: eine Beispieldatei mit eingebauten Dopplungen, 7.552 auf 878 Token; gemessen wird das Streichen der Dopplung, keine Gewohnheit; ein Lauf |
+| Dauertexte schlank halten (Systemprompt, Regeldateien). Skills prüfen: jeder installierte Skill kostet in jedem Chat Token | Rechenbeispiel: eine Beispieldatei mit eingebauten Dopplungen, 7.552 auf 878 Token; gemessen wird das Streichen der Dopplung, keine Gewohnheit; ein Lauf |
 | Unteragenten ein Kurzpaket geben, nicht den Verlauf | konstruierter Gegensatz (ganzer Verlauf gegen Paket von 296 Zeichen): 136.469 gegen 2.064 Token, gleiche Befunde; im Verhaltenstest mit Skill brauchte der Unteragent mehr (12.744 gegen 2.760 Token); je ein Lauf |
 | Bewusst verdichten, solange eine Aufgabe weiterläuft | die nächsten acht Züge 24 % und 33 % weniger Token einschließlich Verdichtungsaufruf; Testgerüst mit nachgebildeter Verdichtung, nicht mit dem eigenen `/compress` oder `/compact` des Werkzeugs gemessen; zwei Läufe |
 | Eigene Spar-Schalter des Werkzeugs nutzen, mit Vorsicht | echtes Hermes, bewusst niedrige Testwerte, zwei Läufe. Lauf 1: 71 % weniger Token, aber Ausgabe etwa 2,2-fach, Laufzeit etwa 4-fach, preisgewichtet nur etwa 4 % weniger. Lauf 2 (Werte als `SCHLUESSEL_n = Wert` geschrieben): 63 % weniger Token, aber alle 6 Werte gingen verloren, preisgewichtet 36 % mehr |
@@ -44,7 +45,8 @@ gehören nicht zum Paket.
 
 ## Was es tut
 
-- Skill (`skills/tidy-context/`): die Gewohnheiten oben als Anleitung für den Agenten, mit den Messwerten.
+- Skill (`skills/tidy-context/`): die Gewohnheiten oben als Anleitung für den Agenten. Die Messwerte stehen in
+  `references/measures.md`; der Agent soll sie Ihnen nicht als Ersparnis nennen.
 - Misst die Prompt-Größe (echte Verbrauchszahlen, wenn das Werkzeug sie liefert; Claude-Code-Transkripte;
   eine Zeichenschätzung nur als letzter Ausweg).
 - Wird ein Chat lang: ein Hinweis je Zyklus, ihn jetzt mit dem Befehl des Werkzeugs zu verdichten (Hermes
@@ -64,30 +66,75 @@ gehören nicht zum Paket.
 - Der Zugangsdaten-Scan kennt nur seine eingebauten Muster. Er findet keine personenbezogenen Daten und keine Geschäftsgeheimnisse.
 - Noch kein Claude-Code-Plugin und keine Codex-Hooks (geplant, ungetestet).
 
-## Schnellstart
+## Installation
 
-Skill: den Ordner `skills/tidy-context/` in den Skill-Ordner Ihres Agenten kopieren (zum Beispiel
-`~/.claude/skills/` oder `~/.hermes/skills/`). Der Ordner läuft ohne Installation.
+Der Skill ist der Ordner `skills/tidy-context/`. Releases ab 0.2.2 enthalten ihn als fertiges ZIP,
+`tidy-context-skill-<Version>.zip` (ein Ordner `tidy-context` an der Wurzel, darin `SKILL.md`), auf der
+[Releases-Seite](https://github.com/consilom-ai/tidy-context/releases). Selbst bauen:
+`python3 tools/build_skill_zip.py` (Windows: `python tools/build_skill_zip.py`); das Skript nutzt nur die
+Standardbibliothek und schreibt `dist/tidy-context-skill-<Version>.zip` aus dem eingecheckten Stand.
+Welches Python: `python3` unter Linux und macOS, unter Windows meist `python` (dort ist `python3` oft nur ein
+Platzhalter des Microsoft Store, der scheitert).
 
-Kommandozeile (aus einem Checkout):
+### Installation: Claude Desktop
+
+Claude Desktop nimmt Skills nur als ZIP-Upload. `tidy-context-skill-<Version>.zip` herunterladen, dann in der
+App: Einstellungen > Anpassungen > Skills > Hinzufügen > Skill hochladen (Menünamen der deutschen App, dort
+gesehen). Der Skill läuft dann in der Cloud-Umgebung des Anbieters: Er kann das Skript ausführen, aber einen
+Chat dort nicht aus einem Transkript messen (es gibt keine Transkript-Datei); siehe
+`skills/tidy-context/references/claude-desktop.md`.
+
+### Installation: Claude Code (Linux, macOS)
+
+Den Ordner `skills/tidy-context/` (oder das entpackte ZIP) nach `~/.claude/skills/tidy-context/` kopieren, für
+alle Projekte, oder nach `.claude/skills/tidy-context/` in einem Projekt. Claude Code lädt ihn, wenn die
+Beschreibung passt, oder auf Anfrage. In Claude Code misst der Skill den Chat aus dem Transkript.
+
+### Installation: Claude Code unter Windows (PowerShell)
 
 ```
-python3 -m pip install .            # oder ohne Installation: PYTHONPATH=core python3 -m tidy_context_core status
-tidy-context status
-tidy-context measure --tokens 150000 --context-length 200000
-tidy-context offer --tokens 150000 --session demo --compact-command "/compact <was bleiben muss>"
+$skills = "$env:USERPROFILE\.claude\skills"
+New-Item -ItemType Directory -Force $skills | Out-Null
+Expand-Archive -Path .\tidy-context-skill-0.2.2.zip -DestinationPath $skills
+python "$skills\tidy-context\scripts\tidy_context.py" status
 ```
 
-Hermes-Plugin: `hermes/tidy-context/` nach `<HERMES_HOME>/plugins/tidy-context/` kopieren, dann
+`python` verwenden, nicht `python3`. Der Skill-Text sagt dem Agenten, bei einem Fehler den anderen Namen zu
+versuchen. Diese Zeilen sind aus der Dokumentation geschrieben und von den Autoren nicht unter Windows
+ausgeführt worden; die frühere Version 0.2.1 wurde einmal unter Windows ausprobiert (Befund: `python3` fehlt,
+siehe CHANGELOG). Einzelheiten: `skills/tidy-context/references/claude-code.md`.
+
+### Installation: Hermes
+
+Plugin (automatischer Hinweis) und Skill. Im Terminal, in dem Profil, in dem es laufen soll:
+
+```
+hermes plugins install 'https://github.com/consilom-ai/tidy-context#hermes/tidy-context' --enable
+```
+
+Eine Version festlegen: `--ref <Commit oder Tag>` ergänzen (getestet mit einem Commit-Hash). In der
+Desktop-App kommt dieselbe Adresse unter Capabilities > Plugins > Install from Git (nach der
+Hermes-Dokumentation, von uns nicht geprüft). Oder `hermes/tidy-context/` nach
+`<HERMES_HOME>/plugins/tidy-context/` kopieren und
 
 ```
 hermes plugins enable tidy-context
 hermes tools enable tidy-context --platform cli     # nur für das optionale Übergabe-Werkzeug nötig
 ```
 
-Einzelheiten, Einstellungen und der Befehl `/tidy-context`: `skills/tidy-context/references/hermes.md`.
+Einzelheiten, Einstellungen, der Befehl `/tidy-context` und was nach einer Verdichtung geschieht (ein zweiter
+Hinweis ist möglich, so gewollt): `skills/tidy-context/references/hermes.md`.
 
-## Bisher getestet (02.12.2026)
+### Kommandozeile (aus einem Checkout)
+
+```
+python3 -m pip install .            # oder ohne Installation: PYTHONPATH=core python3 -m tidy_context_core status
+tidy-context status
+tidy-context measure --tokens <Zahl, die das Werkzeug zeigt> --context-length <Fenster des Modells>
+tidy-context offer --transcript <Claude-Code-Transkript> --compact-command "/compact <was bleiben muss>"
+```
+
+## Bisher getestet (02.12. und 03.12.2026)
 
 - Unit-Tests (Kern, Kommandozeile, Skill-Ordner, Hermes-Adapter mit Attrappen-Kontext).
 - `hermes plugins validate` besteht unter Hermes 0.23.5.
@@ -95,9 +142,16 @@ Einzelheiten, Einstellungen und der Befehl `/tidy-context`: `skills/tidy-context
   Angebot im zweiten Zug, Werkzeugaufruf über die Werkzeugsuche von Hermes, Dateiprüfung, Statusbefehl.
   Siehe `docs/belege-s3.md`.
 - Kurze A/B-Tests der Gewohnheiten (siehe Tabelle oben).
+- 03.12.2026, Version 0.2.1, ein Lauf je Fall, Ergebnisse in `skills/tidy-context/references/measures.md`:
+  Hermes 0.23.5 im Terminal und in der Desktop-App (Hinweis einmal, Messung aus echten Verbrauchszahlen);
+  Claude Code unter Linux (Skill lädt von selbst, Transkript gemessen, Hinweis gegeben); Claude Code unter
+  Windows (`python3` fehlt, siehe CHANGELOG); Claude Desktop (ZIP-Upload angenommen, Skript lief, keine
+  Transkript-Messung möglich). In diesen Läufen nannte der Agent teils Sparmengen und Schwellen, die das
+  Werkzeug nicht angibt; Version 0.2.2 ändert dafür den Skill-Text.
+- Unit-Tests von 0.2.2 (einschließlich ZIP-Bau).
 
-Noch nicht getestet: ein echtes Modell, das dem Hinweistext von 0.2.1 folgt, die Hermes-Desktop-App,
-Claude Code, Codex.
+Noch nicht getestet: Version 0.2.2 mit einem echten Modell (die Textänderungen von 0.2.2 sind in ihrer Wirkung
+auf das Verhalten des Agenten ungetestet), Codex.
 
 ## Aufbau
 
@@ -106,6 +160,7 @@ core/tidy_context_core/    der Kern, einzige Quelle
 hermes/tidy-context/       Hermes-Plugin (enthält eine geprüfte Kopie des Kerns)
 skills/tidy-context/       Agent-Skill (enthält eine geprüfte Kopie des Kerns in scripts/)
 tools/vendor.py           kopiert den Kern in die Anschlüsse; --check prüft Byte-Gleichheit
+tools/build_skill_zip.py  baut das Skill-ZIP für Claude Desktop (reproduzierbar, nur Standardbibliothek)
 tests/                    Unit-Tests und eine Modell-Attrappe für Offline-Läufe des Adapters
 ```
 
@@ -115,6 +170,7 @@ tests/                    Unit-Tests und eine Modell-Attrappe für Offline-Läuf
 python3 -m venv .venv && .venv/bin/pip install pytest
 .venv/bin/python -m pytest -q tests
 python3 tools/vendor.py        # nach Änderungen an core/
+python3 tools/build_skill_zip.py --verify dist/tidy-context-skill-<Version>.zip   # neu bauen und vergleichen
 ```
 
 ## Herausgeber, Lizenz, Haftung

@@ -1,4 +1,4 @@
-"""Command line: the one piece of code every connector can call (``python3 -m tidy_context_core ...``).
+"""Command line: the one piece of code every connector can call (``python -m tidy_context_core ...``, ``python3`` on Linux and macOS).
 
 Prints one JSON object on stdout. Exit codes: 0 = ok, 1 = a negative result (file invalid, no offer),
 2 = usage or internal error. No network access, no model call, standard library only.
@@ -63,11 +63,18 @@ def _handover_dir(settings: Settings, home: Path) -> Path:
     return (settings.handover_dir or default_handover_dir(home)).expanduser()
 
 
+def _quote(value: str) -> str:
+    return f'"{value}"' if any(ch.isspace() for ch in value) else value
+
+
 def _default_cli_command() -> str:
+    """How the offer text tells the agent to call this CLI again: with the Python that runs now (on Windows
+    that is ``python``, not ``python3``), so the command works wherever this one worked."""
+    python = _quote(sys.executable) if sys.executable else "python3"
     script = sys.argv[0]
     if script and os.path.isfile(script) and not script.endswith("__main__.py"):
-        return f"python3 {os.path.abspath(script)}"
-    return "python3 -m tidy_context_core"
+        return f"{python} {_quote(os.path.abspath(script))}"
+    return f"{python} -m tidy_context_core"
 
 
 def _measurement(args: argparse.Namespace) -> Optional[Measurement]:

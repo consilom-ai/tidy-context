@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.2.2 (unreleased, 2026-12-03)
+
+Findings from the first runs in real tools (version 0.2.1: Claude Code on Linux and on Windows, Claude Desktop,
+Hermes in the terminal and in the desktop app). Text, packaging and one small code fix. The effect of the new
+texts on an agent's behaviour was not measured.
+
+- Skill, Python name: the commands say `python3`; the new section "Run the script" tells the agent that
+  Windows usually has `python` (`python3` there is often a Store placeholder, exit code 49) and to try the other
+  name before saying Python is missing. The command line that the tip text names for `finish` now uses the
+  Python that is running (`sys.executable`) instead of a fixed `python3` (code change in `cli.py`, tested).
+- Skill, no saving figures: all percentages and token counts of the A/B tests moved out of `SKILL.md` into
+  `references/measures.md`; the main text says never to name an amount and to offer a measurement instead.
+  (In 5 of 5 Windows answers the agent had repeated the figures as a promise.) The tip texts and the READMEs were
+  checked: the tip texts contain no figure; the README figures keep their conditions in the same sentence.
+- Skill, threshold: one clear statement (120,000 prompt tokens or 90 messages by default; only the value that
+  `offer` prints counts; no other threshold). Example commands no longer carry ready-made numbers
+  (`--tokens 150000` was copied by an agent).
+- Skill, measuring: in Claude Code always `--transcript` (also `offer --transcript`); `--tokens` only if no
+  transcript file exists or in tools that have none.
+- Skill, further small rules from the Linux test: on `action: none` say so and do not work around it; give the
+  tip in at most three sentences in your own words, do not paste the instruction text.
+- Skill, cost rule: states "one run, not a promise" when the numbers are cited.
+- Skill and READMEs, habit 1: hint to check installed skills (each costs tokens in every chat).
+- New `references/claude-desktop.md` (ZIP upload, cloud environment, no transcript measurement, no
+  `/compact`); `references/claude-code.md` with a Windows section; `references/hermes.md` and `measures.md` document
+  the behaviour after a compaction: a second tip is by design when the chat is still above the threshold (at
+  most 2 per chain), and the number Hermes hands over after a compaction probably counts messages only (the source says so; it
+  was lower than the size Hermes displayed in the test, the cause was not measured).
+- New `tools/build_skill_zip.py` (standard library only): builds `tidy-context-skill-<version>.zip` with the
+  folder `tidy-context` at the root from a git commit; reproducible (sorted, fixed timestamps and modes, fixed
+  compression level), `--verify` compares byte for byte.
+- READMEs (en/de): install sections for Claude Desktop (ZIP upload), Claude Code (Linux, macOS), Claude Code on
+  Windows (PowerShell) and Hermes; compatibility and "tested so far" updated to the checks of 03.12.2026.
+- Tests: 87 (12 new: ZIP layout, content, reproducibility, no figures in the skill text and tip texts, threshold
+  and Python rules in the skill, README sections, CLI command, second tip after compaction).
+
 ## 0.2.1 (unreleased, 2026-12-02)
 
 Renamed to tidy-context, wording of the claims, publisher data. No change in behaviour apart from the names.

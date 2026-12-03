@@ -33,6 +33,20 @@ The threshold is 60 % of the point where Hermes compacts by itself, derived read
 (`compression.threshold`, `compression.threshold_tokens`, small windows raised to 0.75 like Hermes does).
 If that cannot be read, 120,000 prompt tokens apply. Message count 90 is a second trigger.
 
+### Behaviour after a compaction (observed 03.12.2026, Hermes desktop app, version 0.2.1)
+
+- A compaction starts a new tip cycle. If the chat is still above the threshold afterwards, the next turn
+  gets a second tip (counted: `offers: 2` in the event log). At most `max_offers_per_chain` tips (default 2)
+  are given per chain; a third is suppressed (`max_offers`). This is intended. It shows up mainly with very
+  low test thresholds (the test used 5,000); with the default derived from Hermes' compaction point a
+  compacted chat is normally far below it.
+- Right after a compaction the plugin works with the number Hermes hands over in the `post_compaction` hook
+  (`token_source: compaction` in the log). According to the Hermes source that number is a rough estimate of
+  the messages only. The size Hermes shows in its own status line probably also counts system prompt and tool
+  definitions, which would explain why it is higher (in the test by about 19,700 tokens: 9,169 against 28,887;
+  the cause was read in the source, not measured). From the next real usage number on, the plugin uses the
+  full prompt size. Treat the post-compaction number as a lower bound, not as the size of the next call.
+
 ### Settings (config.yaml)
 
 ```yaml
