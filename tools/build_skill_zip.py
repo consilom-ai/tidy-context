@@ -1,7 +1,7 @@
 """Build the skill ZIP that Claude Desktop (and other ZIP-based skill uploads) needs.
 
     python3 tools/build_skill_zip.py                  build dist/tidy-context-skill-<version>.zip from git HEAD
-    python3 tools/build_skill_zip.py --ref v0.2.2     build from another commit or tag
+    python3 tools/build_skill_zip.py --ref v0.2.3     build from another commit or tag
     python3 tools/build_skill_zip.py --worktree       build from the files on disk (uncommitted work, or a
                                                       checkout without .git, e.g. a downloaded source archive)
     python3 tools/build_skill_zip.py --out some/dir   write somewhere else

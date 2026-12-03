@@ -1,6 +1,26 @@
 # Changelog
 
-## 0.2.2 (unreleased, 2026-12-03)
+## 0.2.3 (2026-12-03)
+
+Catalog and metadata work for the Hermes plugin. No change to the tip logic. Version 0.2.2 was never published on
+its own; it is part of this release (the next published version after 0.2.1).
+
+- Plugin manifest: `manifest_version: 2`, `api_version: 1`, `license: MIT`, `homepage`, `tags`, `capabilities: []`
+  and a `config_schema` with all 20 settings that the plugin reads (so Hermes validates them and the desktop app can
+  show a form). `config_keys` is not set: the plugin reads no core section that needs it besides the read-only
+  compression settings. Capabilities: none of the ids Hermes defines (tool override, LLM overrides, cards, platform
+  actions) is used, so none is declared.
+- Minimum Hermes: `requires_hermes` is now `>=0.22.3` (was `>=0.21.6`). The hook `post_compaction` is not known to
+  Hermes v0.21.6 and v0.22.2 (the doctor of v0.21.6 reports it as unknown, the source of both has no such hook)
+  and is known from v0.22.3 on.
+- Data directory: `hermes_compat.data_dir()` uses Hermes' own helper `plugins.plugin_storage.plugin_data_dir` when
+  present and builds the same path by hand otherwise (`<HERMES_HOME>/plugin-data/tidy-context`). Tests cover both
+  ways and a deleted profile.
+- READMEs: new section on exactly what is read, written and sent, the two parts (plugin, skill) named separately,
+  uninstall steps, operating-system note, version and test status.
+- Tests: `tests/test_hermes_manifest.py` (manifest against code: settings keys, defaults, hooks, version, data dir).
+
+## 0.2.2 (not published separately, 2026-12-03)
 
 Findings from the first runs in real tools (version 0.2.1: Claude Code on Linux and on Windows, Claude Desktop,
 Hermes in the terminal and in the desktop app). Text, packaging and one small code fix. The effect of the new

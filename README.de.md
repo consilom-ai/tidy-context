@@ -15,12 +15,26 @@ Verhaltenstest derselben Reihe brauchte der Unteragent mit Skill mehr Token als 
 2.760). Die Zahlen sagen nichts über Kosten, über eine ganze Sitzung oder über echte Dateien, bei denen der
 Effekt kleiner ist; dafür wird keine Zahl genannt. Für Ihren Einsatz wird keine Ersparnis zugesagt.
 
-Kompatibilität: entwickelt für Hermes (Plugin und Skill) und für Agenten, die einen Skill laden können.
-Getestet mit Version 0.2.1 am 03.12.2026, je ein Lauf: Hermes 0.23.5 (Terminal und Desktop-App), Claude Code
-unter Linux und unter Windows, Claude Desktop (Upload und ein Skriptlauf). Version 0.2.2 hat danach Texte
-geändert und wurde mit einem Modell nicht erneut getestet. Codex ist ungetestet.
+Kompatibilität: entwickelt für Hermes (Plugin und Skill) und für Agenten, die einen Skill laden können. Das
+Hermes-Plugin braucht Hermes 0.22.3 oder neuer (der Hook `post_compaction` existiert vorher nicht; geprüft im
+Hermes-Quelltext von v0.21.6, v0.22.2 und v0.22.3). Getestet mit Version 0.2.1 am 03.12.2026, je ein Lauf:
+Hermes 0.23.5 (Terminal und Desktop-App), Claude Code unter Linux und unter Windows, Claude Desktop (Upload und
+ein Skriptlauf). Die Versionen 0.2.2 und 0.2.3 haben danach Texte und Metadaten geändert und wurden mit einem
+Modell nicht erneut getestet. Codex ist ungetestet. Betriebssysteme: das Plugin lief nur unter Linux; Windows und
+macOS sind für das Plugin ungetestet. Das Skill-Skript wurde einmal unter Windows versucht (Version 0.2.1,
+Claude Code); macOS ist ungetestet.
 
-English version: [README.md](README.md). Dies ist Version 0.2.2 (Änderungen: [CHANGELOG.md](CHANGELOG.md)).
+English version: [README.md](README.md). Dies ist Version 0.2.3 (Änderungen: [CHANGELOG.md](CHANGELOG.md)).
+
+## Zwei Teile, getrennt benannt
+
+| Teil | Ort | Was es ist |
+| --- | --- | --- |
+| Hermes-Plugin | `hermes/tidy-context/` | Code, der in Hermes läuft: 3 Hooks, 1 Werkzeug, 1 Slash-Befehl. Katalogeintrag und Plugin-Manifest beschreiben nur diesen Teil |
+| Agenten-Skill | `skills/tidy-context/` | Anweisungen für einen Agenten (Hermes, Claude Code, Claude Desktop) und das Skript `scripts/tidy_context.py`, das der Agent auf Wunsch ausführt. Läuft auch ohne Plugin |
+
+Beide Teile enthalten denselben Kern (`core/tidy_context_core/`, byte-identisch kopiert, geprüft mit
+`tools/vendor.py --check`).
 
 ## Die 4 Gewohnheiten und 1 Kostenregel
 
@@ -66,6 +80,61 @@ gehören nicht zum Paket.
 - Der Zugangsdaten-Scan kennt nur seine eingebauten Muster. Er findet keine personenbezogenen Daten und keine Geschäftsgeheimnisse.
 - Noch kein Claude-Code-Plugin und keine Codex-Hooks (geplant, ungetestet).
 
+## Was es liest, schreibt und sendet
+
+Kurzfassung: Nichts verlässt Ihren Rechner. Die Einzelheiten, damit Sie vor der Installation prüfen können. Alles
+ist in diesem Repository nachlesbar; die Dateinamen sind die echten, geprüft in einem isolierten Hermes-Home am
+03.12.2026 (Hermes main und v0.22.3).
+
+**Beide Teile**
+
+- Netzwerk: keines. Keine Telemetrie, keine Shell-Befehle, keine Hintergrundprozesse, keine gespeicherten
+  Zugangsdaten, keine Abhängigkeiten außer der Python-Standardbibliothek, kein Selbst-Update. Ihr Werkzeug sendet
+  Ihren Chat wie bisher an Ihren Modellanbieter; das Paket fügt keinen Empfänger hinzu.
+- Es schreibt nie in die Konfiguration Ihres Werkzeugs und verdichtet nichts selbst.
+
+**Hermes-Plugin** (`hermes/tidy-context/`)
+
+- Hooks. `post_api_request`: liest die Token-Zahlen des Aufrufs, den Modellnamen, die Oberfläche und die
+  Nachrichtenzahl (keinen Nachrichtentext). `pre_llm_call`: liest nur im Arbeitsspeicher die aktuelle
+  Nutzernachricht und den Verlauf, um deren Länge zu schätzen, wenn keine echten Token-Zahlen vorliegen (davon
+  wird nichts gespeichert); kann für diesen Zug einen Anweisungsblock als Zusatzkontext zurückgeben (den Hinweis;
+  höchstens 2 je Verdichtungskette; nie in Cron-, Kanban-, Delegations- oder Fork-Läufen; Modus `off` und `log`
+  geben nichts zurück). `post_compaction`: aktualisiert Zähler, nachdem Hermes verdichtet hat.
+- Werkzeug `tidy_context_finish` (erreicht das Modell erst nach `hermes tools enable`, siehe unten): liest eine
+  `.md`-Übergabe-Datei unterhalb des Übergabe-Ordners (Pfadprüfung, Verweise nach außen abgelehnt,
+  Größenlimit) und sucht darin nach Zugangsdaten-Mustern; gemeldet werden Mustername und Zeile, nie der Wert.
+  Die Übergabe-Datei schreibt der Agent selbst mit seinem Datei-Werkzeug, nicht das Plugin.
+- Slash-Befehl `/tidy-context`: `status`, `latest` (Pfad der neuesten Übergabe-Datei) und `switches` (listet
+  Hermes' eigene Sparschalter, die aus sind).
+- Gelesen außerhalb der eigenen Daten: die Verdichtungs-Einstellungen aus der `config.yaml` von Hermes (über den
+  schreibgeschützten Leser von Hermes), die eigenen Einstellungen (`plugins.entries.tidy-context.settings`) und,
+  nur wenn Sie eine angeben, `instruction_file`.
+- Geschrieben wird ausschließlich unter `<HERMES_HOME>` (also je Profil), nichts im Plugin-Ordner:
+  - `plugin-data/tidy-context/events.log` (und `events.log.1`): JSON-Zeilen mit Zeit, Fassungskennung,
+    Ereignisname, Sitzungskennung, Oberfläche, Token-Zahlen, Schwellen und Pfad einer Übergabe-Datei; kein
+    Nachrichtentext; Fehlerzeilen enthalten den Fehlertext. Einmal bei 1 MB rotiert, nicht nach Alter gelöscht.
+    Dieselben Zeilen gehen auch an den Python-Logger `tidy_context` (Stufe info); wohin Hermes ihn leitet, hängt
+    von dessen Logging ab (von uns nicht geprüft).
+  - `plugin-data/tidy-context/handovers/`: die Übergabe-Dateien, die der Agent schreibt (Standardordner,
+    Einstellung `handover_dir`). Sie können Inhalte aus Ihrem Chat enthalten, auch personenbezogene.
+  - `plugin-data/agent-plugin-tidy-context-<Hash>/state.json`: geschrieben über den Plugin-Zustand von Hermes.
+    Je Sitzung: Kettenkennung, Hinweis-Stand, letzte Token-Zahlen, Nachrichtenzahl, Kontextlänge; nach einer
+    Übergabe zusätzlich Thema und Kurzfassung. Einträge, die 30 Tage nicht gesehen wurden, werden nicht mehr
+    geladen und fallen beim nächsten Speichern weg. Den Ordnernamen vergibt Hermes.
+  - Diese Ordner überleben `hermes plugins remove` (ausprobiert: beide Ordner lagen danach noch da) und laut
+    Hermes-Dokumentation auch `hermes plugins update` (von uns nicht ausprobiert). Siehe Deinstallation.
+
+**Agenten-Skill** (`skills/tidy-context/`)
+
+- Der Agent liest `SKILL.md` und `references/` und führt auf Wunsch `scripts/tidy_context.py` aus (`status`,
+  `measure`, `offer`, `check`, `finish`, `latest`, `version`). Kein Netzwerk.
+- Gelesen: eine Transkript-Datei, deren Pfad ihm genannt wird (Claude Code: die `.jsonl`-Datei des Chats unter
+  `~/.claude/projects/`; ausgewertet werden nur die Verbrauchszahlen), eine optionale `config.json`
+  (`$TIDY_CONTEXT_CONFIG` oder `~/.tidy-context/config.json`) und die Übergabe-Datei wie oben.
+- Geschrieben wird unter `~/.tidy-context/` (oder `$TIDY_CONTEXT_HOME`): `state.json` (dieselben Zähler je
+  Sitzung wie oben), `events.log`, `handovers/`.
+
 ## Installation
 
 Der Skill ist der Ordner `skills/tidy-context/`. Releases ab 0.2.2 enthalten ihn als fertiges ZIP,
@@ -95,7 +164,7 @@ Beschreibung passt, oder auf Anfrage. In Claude Code misst der Skill den Chat au
 ```
 $skills = "$env:USERPROFILE\.claude\skills"
 New-Item -ItemType Directory -Force $skills | Out-Null
-Expand-Archive -Path .\tidy-context-skill-0.2.2.zip -DestinationPath $skills
+Expand-Archive -Path .\tidy-context-skill-0.2.3.zip -DestinationPath $skills
 python "$skills\tidy-context\scripts\tidy_context.py" status
 ```
 
@@ -112,7 +181,7 @@ Plugin (automatischer Hinweis) und Skill. Im Terminal, in dem Profil, in dem es 
 hermes plugins install 'https://github.com/consilom-ai/tidy-context#hermes/tidy-context' --enable
 ```
 
-Eine Version festlegen: `--ref <Commit oder Tag>` ergänzen (getestet mit einem Commit-Hash). In der
+Das Plugin braucht Hermes 0.22.3 oder neuer. Eine Version festlegen: `--ref <Commit oder Tag>` ergänzen (getestet mit einem Commit-Hash). In der
 Desktop-App kommt dieselbe Adresse unter Capabilities > Plugins > Install from Git (nach der
 Hermes-Dokumentation, von uns nicht geprüft). Oder `hermes/tidy-context/` nach
 `<HERMES_HOME>/plugins/tidy-context/` kopieren und
@@ -124,6 +193,21 @@ hermes tools enable tidy-context --platform cli     # nur für das optionale Üb
 
 Einzelheiten, Einstellungen, der Befehl `/tidy-context` und was nach einer Verdichtung geschieht (ein zweiter
 Hinweis ist möglich, so gewollt): `skills/tidy-context/references/hermes.md`.
+
+### Deinstallation
+
+Hermes-Plugin (am 03.12.2026 in einem isolierten Home ausprobiert):
+
+```
+hermes plugins disable tidy-context     # behält die Dateien, stoppt die Hooks
+hermes plugins remove tidy-context      # löscht den Plugin-Ordner
+```
+
+Hermes behält die Daten des Plugins mit Absicht (sie überleben `remove`, laut Hermes-Dokumentation auch `update`). Wollen Sie sie ebenfalls
+löschen, entfernen Sie `<HERMES_HOME>/plugin-data/tidy-context/` und
+`<HERMES_HOME>/plugin-data/agent-plugin-tidy-context-*/` selbst (vorher die Übergabe-Dateien lesen, falls Sie sie
+noch brauchen). Skill: den Ordner `tidy-context` aus Ihrem Skill-Ordner löschen (`~/.claude/skills/` oder
+`.claude/skills/`), dazu `~/.tidy-context/`, wenn Sie das Skript benutzt haben.
 
 ### Kommandozeile (aus einem Checkout)
 
@@ -142,6 +226,12 @@ tidy-context offer --transcript <Claude-Code-Transkript> --compact-command "/com
   Angebot im zweiten Zug, Werkzeugaufruf über die Werkzeugsuche von Hermes, Dateiprüfung, Statusbefehl.
   Siehe `docs/belege-s3.md`.
 - Kurze A/B-Tests der Gewohnheiten (siehe Tabelle oben).
+- 03.12.2026, Version 0.2.3 (isolierte Hermes-Homes, erfundene Verbrauchszahlen, kein Modell): `hermes plugins
+  doctor` und `hermes plugins validate` laufen auf Hermes main durch; mit Hermes v0.22.3 lädt das Plugin,
+  registriert 3 Hooks und 1 Werkzeug und schreibt sein Log unter `plugin-data/tidy-context/`; bei für einen Test gesenkter
+  Untergrenze meldet der Doctor von v0.21.6 den unbekannten Hook `post_compaction`, deshalb liegt die Untergrenze
+  bei 0.22.3.
+  `plugin-data` folgt `HERMES_HOME` und überlebt `hermes plugins remove`.
 - 03.12.2026, Version 0.2.1, ein Lauf je Fall, Ergebnisse in `skills/tidy-context/references/measures.md`:
   Hermes 0.23.5 im Terminal und in der Desktop-App (Hinweis einmal, Messung aus echten Verbrauchszahlen);
   Claude Code unter Linux (Skill lädt von selbst, Transkript gemessen, Hinweis gegeben); Claude Code unter
@@ -150,8 +240,8 @@ tidy-context offer --transcript <Claude-Code-Transkript> --compact-command "/com
   Werkzeug nicht angibt; Version 0.2.2 ändert dafür den Skill-Text.
 - Unit-Tests von 0.2.2 (einschließlich ZIP-Bau).
 
-Noch nicht getestet: Version 0.2.2 mit einem echten Modell (die Textänderungen von 0.2.2 sind in ihrer Wirkung
-auf das Verhalten des Agenten ungetestet), Codex.
+Noch nicht getestet: die Versionen 0.2.2 und 0.2.3 mit einem echten Modell (ihre Textänderungen sind in ihrer
+Wirkung auf das Verhalten des Agenten ungetestet), das Plugin unter Windows und macOS, Codex.
 
 ## Aufbau
 
@@ -189,8 +279,8 @@ Lesen Sie eine Übergabe-Datei, bevor Sie sie weitergeben oder ablegen.
 **Datenschutz:** Das Paket sendet nichts an consilom oder Dritte: keine Telemetrie, keine Netzwerkaufrufe, kein
 eigener Modellaufruf. Ihr Werkzeug sendet Ihren Chat wie bisher an Ihren Modellanbieter. Lokal gespeichert
 werden Token-Zahlen und Sitzungskennungen; bei einer Übergabe zusätzlich Thema, Kurzfassung und die
-Übergabe-Datei, die Inhalte aus Ihrem Chat enthalten kann, auch personenbezogene. Ablage: `~/.tidy-context/`
-bzw. `<HERMES_HOME>/plugin-data/tidy-context/`. Verantwortlich dafür sind Sie: nicht in öffentliche
+Übergabe-Datei, die Inhalte aus Ihrem Chat enthalten kann, auch personenbezogene. Ablage: `~/.tidy-context/` (Skript)
+bzw. `<HERMES_HOME>/plugin-data/` (Hermes-Plugin, genaue Dateien unter „Was es liest, schreibt und sendet“). Verantwortlich dafür sind Sie: nicht in öffentliche
 Repositories, Cloud-Ordner oder Tickets legen; zum Löschen den Ordner entfernen.
 
 **Marken:** Hermes Agent ist ein Produkt von Nous Research, Inc.; Claude und Claude Code sind Produkte von

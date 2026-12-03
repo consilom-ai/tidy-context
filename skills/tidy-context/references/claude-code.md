@@ -48,7 +48,7 @@ text of the tip (the `finish` command line it names) uses the Python that is act
 # unpack the release ZIP (it holds one folder, tidy-context) into the skills folder of all projects
 $skills = "$env:USERPROFILE\.claude\skills"
 New-Item -ItemType Directory -Force $skills | Out-Null
-Expand-Archive -Path .\tidy-context-skill-0.2.2.zip -DestinationPath $skills
+Expand-Archive -Path .\tidy-context-skill-0.2.3.zip -DestinationPath $skills
 python "$skills\tidy-context\scripts\tidy_context.py" status
 ```
 

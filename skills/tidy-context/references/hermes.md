@@ -5,7 +5,7 @@ Two ways to use tidy-context in Hermes. They can be combined.
 ## 1. Plugin (automatic)
 
 The folder `hermes/tidy-context/` of the repository is a standalone Hermes plugin (version in
-`plugin.yaml`, needs Hermes 0.21.6 or newer). Install by copying the folder to
+`plugin.yaml`, needs Hermes 0.22.3 or newer: the hook `post_compaction` does not exist before). Install by copying the folder to
 `<HERMES_HOME>/plugins/tidy-context/` and enabling it in two steps:
 
 ```

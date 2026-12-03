@@ -1,12 +1,129 @@
 name: tidy-context
-version: "0.2.2"
+version: "0.2.3"
+# Manifest v2. requires_hermes: the hook post_compaction is known to Hermes from v0.22.3 on (not in v0.22.2 or v0.21.6).
+manifest_version: 2
+api_version: 1
 description: "Token saving for Hermes. When a chat grows large, the agent gives one plain tip to compact it on purpose with /compress <focus> (measured values and limits in the skill's references/measures.md); /tidy-context switches lists Hermes' own saving switches (read-only). An optional handover file for a fresh chat is offered only when the topic changes; it is a safeguard (compaction loses details, the file keeps them), not a saving. The plugin only measures and instructs; it sends nothing anywhere, works on every surface (terminal, desktop, messaging) and needs no other service. Mode 'log' only records would_offer events (no tip in the chat)."
 author: "consilom GmbH"
+license: MIT
+homepage: https://github.com/consilom-ai/tidy-context
+tags:
+  - tokens
+  - context
+  - compaction
+  - handover
+  - tips
 kind: standalone
-requires_hermes: ">=0.21.6"
+requires_hermes: ">=0.22.3"
 provides_hooks:
   - pre_llm_call
   - post_api_request
   - post_compaction
 provides_tools:
   - tidy_context_finish
+# No privileged host surface is used (no tools.override, llm.*, conversation.cards, gateway.platform_actions).
+capabilities: []
+# Settings under plugins.entries.tidy-context.settings in config.yaml. Every key is optional; a wrong value
+# falls back to its default and never breaks a turn. Same keys as skills/tidy-context/references/settings.md.
+config_schema:
+  mode:
+    type: str
+    choices: [off, log, offer]
+    default: offer
+    label: Mode
+    description: "off: do nothing. log: only write would_offer lines to events.log (no tip in the chat). offer: give the one-time tip in the chat."
+  language:
+    type: str
+    choices: [en, de]
+    default: en
+    label: Language
+    description: "Language of the tip text and of the required handover headings."
+  threshold_tokens:
+    type: int
+    label: Tip at this many prompt tokens
+    description: "Give the tip at this prompt size (minimum 1000). Unset: 60 % of Hermes' own compaction point, derived read-only from config.yaml."
+  threshold_fraction:
+    type: float
+    default: 0.6
+    label: Share of Hermes' compaction point
+    description: "Share (0.05 to 1.0) of the point where Hermes compacts by itself, used when threshold_tokens is not set."
+  fallback_threshold_tokens:
+    type: int
+    default: 120000
+    label: Fallback threshold (prompt tokens)
+    description: "Used when neither threshold_tokens nor Hermes' compaction point is known."
+  threshold_messages:
+    type: int
+    default: 90
+    label: Tip at this many messages
+    description: "Second trigger: message count. 0 switches it off."
+  max_offers_per_chain:
+    type: int
+    default: 2
+    label: Tips per conversation chain
+    description: "A chain survives compactions. A further tip in the same chain is suppressed."
+  surfaces:
+    type: list
+    default: []
+    label: Only these surfaces
+    description: "Allow-list of surfaces (cli, desktop, slack, ...). Empty: every human surface. Background runs (cron, kanban, delegated children, forks) never get a tip."
+  disabled_surfaces:
+    type: list
+    default: []
+    label: Not on these surfaces
+    description: "Block-list of surfaces."
+  handover_dir:
+    type: str
+    default: ""
+    label: Handover folder
+    description: "Where handover files live. Empty: <HERMES_HOME>/plugin-data/tidy-context/handovers."
+  required_sections:
+    type: list
+    default: []
+    label: Required handover headings
+    description: "Headings a handover file must have. Empty: the five headings of the chosen language."
+  question:
+    type: str
+    default: ""
+    label: Handover question
+    description: "Replaces the optional handover question that is asked only on a topic change (placeholder {tokens_approx}). Empty: built-in text."
+  estimate_overhead_tokens:
+    type: int
+    default: 40000
+    label: Estimate allowance (prompt tokens)
+    description: "Allowance for system prompt and tool schemas while only a character estimate exists. Real usage numbers replace it from the first call on."
+  instruction:
+    type: str
+    default: ""
+    label: Replacement tip text
+    description: "Replaces the whole instruction text that is added to a turn. Empty: built-in text. Placeholders are listed in settings.md."
+  instruction_file:
+    type: str
+    default: ""
+    label: Replacement tip text (file)
+    description: "Path of a text file with the replacement instruction. Read-only; empty: not used."
+  max_file_bytes:
+    type: int
+    default: 500000
+    label: Largest handover file (bytes)
+    description: "A handover file above this size is rejected (minimum 1000)."
+  min_file_chars:
+    type: int
+    default: 200
+    label: Smallest handover file (characters)
+    description: "A handover file below this size is rejected."
+  secret_patterns:
+    type: list
+    default: []
+    label: Extra credential patterns
+    description: "Additional regular expressions for the credential scan of the handover file. The scan reports pattern name and line, never the value."
+  log_file:
+    type: str
+    default: ""
+    label: Event log file
+    description: "Empty: <HERMES_HOME>/plugin-data/tidy-context/events.log (JSON lines, rotated once at 1 MB, no message text)."
+  log_measurements:
+    type: bool
+    default: false
+    label: Log every measurement
+    description: "Also write one line per measured API call (token counts, model, surface) to the event log."

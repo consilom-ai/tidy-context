@@ -1,7 +1,7 @@
 ---
 name: tidy-context
 description: Use when a chat gets long or token-heavy, or the user asks to save tokens. Applies 4 measured token-saving habits and 1 cost rule; measures the fill level and tips to compact.
-version: 0.2.2
+version: 0.2.3
 license: MIT
 metadata:
   author: consilom GmbH
@@ -25,7 +25,7 @@ offer to measure the chat with `measure` before and after; that number is one me
 Built for Hermes (plugin and skill) and for agents that can load a skill and run one Python command.
 Tested so far (all with version 0.2.1): Hermes 0.23.5 (terminal chat and desktop app), Claude Code on Linux
 (headless run with a small model), Claude Code on Windows (led to the Python rule below), Claude Desktop (skill
-upload and one script run; no transcript there). Version 0.2.2 was not tested again with a model. Codex is
+upload and one script run; no transcript there). Versions 0.2.2 and 0.2.3 were not tested again with a model. Codex is
 untested. Needs Python 3.9 or newer and nothing else. The package never sends anything anywhere and needs no
 account; your tool still sends your chat to your model provider as before.
 
@@ -141,7 +141,7 @@ in two or three sentences, then start with the first next step.
 
 ## Verification
 
-`python3 scripts/tidy_context.py status` prints the build label (`tidy-context 0.2.2`), the effective
+`python3 scripts/tidy_context.py status` prints the build label (`tidy-context 0.2.3`), the effective
 settings and the state folder. After a tip, the event log `~/.tidy-context/events.log` has an `offer` line
 with the same build label.
 
