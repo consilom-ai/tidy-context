@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tidy-context"
+dynamic = ["version"]
+description = "Token saving for AI agents: four measured habits plus a cost rule, a one-time compaction tip when a chat grows long, an optional handover file. Standard library only."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "consilom GmbH" }]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/consilom-ai/tidy-context"
+Issues = "https://github.com/consilom-ai/tidy-context/issues"
+Impressum = "https://www.consilom.com/impressum/"
+
+[project.scripts]
+tidy-context = "tidy_context_core.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "tidy_context_core.version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["core"]
+
+[tool.setuptools.package-data]
+tidy_context_core = ["texts/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
