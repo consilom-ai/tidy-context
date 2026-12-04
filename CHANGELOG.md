@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.2.3 (2026-12-03)
+## 0.2.3 (unreleased)
 
-Catalog and metadata work for the Hermes plugin. No change to the tip logic. Version 0.2.2 was never published on
-its own; it is part of this release (the next published version after 0.2.1).
+Catalog and metadata work for the Hermes plugin. No change to the tip logic. Builds on 0.2.2 (published
+2026-12-03).
 
 - Plugin manifest: `manifest_version: 2`, `api_version: 1`, `license: MIT`, `homepage`, `tags`, `capabilities: []`
   and a `config_schema` with all 20 settings that the plugin reads (so Hermes validates them and the desktop app can
@@ -20,7 +20,7 @@ its own; it is part of this release (the next published version after 0.2.1).
   uninstall steps, operating-system note, version and test status.
 - Tests: `tests/test_hermes_manifest.py` (manifest against code: settings keys, defaults, hooks, version, data dir).
 
-## 0.2.2 (not published separately, 2026-12-03)
+## 0.2.2 (2026-12-03)
 
 Findings from the first runs in real tools (version 0.2.1: Claude Code on Linux and on Windows, Claude Desktop,
 Hermes in the terminal and in the desktop app). Text, packaging and one small code fix. The effect of the new
